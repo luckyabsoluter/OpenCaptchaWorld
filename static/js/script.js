@@ -14,6 +14,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const puzzleContainer = document.getElementById('puzzle-container');
     const inputGroup = document.querySelector('.input-group');
     const difficultyStars = document.getElementById('difficulty-stars');
+    const puzzleTypeSelect = document.getElementById('puzzle-type-select');
 
     // Debug mode - set to true to show ground truth areas
     const DEBUG_MODE = false;
@@ -35,6 +36,9 @@ document.addEventListener('DOMContentLoaded', () => {
     
     // Initialize difficulty stars with default value (to show something immediately)
     displayDifficultyStars('Dice_Count');
+
+    // Initialize puzzle type selector options
+    setupPuzzleTypeSelector();
     
     // Event listeners
     submitBtn.addEventListener('click', submitAnswer);
@@ -817,6 +821,55 @@ document.addEventListener('DOMContentLoaded', () => {
         puzzleImageContainer.appendChild(debugArea);
     }
 
+    function setupPuzzleTypeSelector() {
+        if (!puzzleTypeSelect) {
+            return;
+        }
+
+        // Ensure the change listener is only attached once
+        if (!puzzleTypeSelect.dataset.initialized) {
+            puzzleTypeSelect.addEventListener('change', () => {
+                loadNewPuzzle();
+            });
+            puzzleTypeSelect.dataset.initialized = 'true';
+        }
+
+        // Remove previously added dynamic options to avoid duplicates
+        const dynamicOptions = puzzleTypeSelect.querySelectorAll('option[data-dynamic="true"]');
+        dynamicOptions.forEach(option => option.remove());
+
+        fetch('/api/types')
+            .then(response => response.json())
+            .then(data => {
+                if (!data || !Array.isArray(data.types)) {
+                    return;
+                }
+
+                const sortedTypes = [...data.types].sort((a, b) => a.localeCompare(b));
+                const fragment = document.createDocumentFragment();
+
+                sortedTypes.forEach(type => {
+                    const option = document.createElement('option');
+                    option.value = type;
+                    option.textContent = formatPuzzleTypeLabel(type);
+                    option.dataset.dynamic = 'true';
+                    fragment.appendChild(option);
+                });
+
+                puzzleTypeSelect.appendChild(fragment);
+            })
+            .catch(error => {
+                console.error('Error fetching puzzle types:', error);
+            });
+    }
+
+    function formatPuzzleTypeLabel(type) {
+        return type
+            .split('_')
+            .map(word => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
+            .join(' ');
+    }
+
     // Function to fetch and show geometry click target area
     function fetchAndShowGeometryClickArea(container) {
         if (!DEBUG_MODE || !currentPuzzle) return;
@@ -1554,12 +1607,17 @@ document.addEventListener('DOMContentLoaded', () => {
         // Reset input field display
         userAnswerInput.style.display = 'block';
         
-        // Construct URL with debug type parameter if set
-        let url = '/api/get_puzzle?mode=sequential';
-        // // Function to set up the debug mode selector
-        // if (debugPuzzleType) {
-        //     url = `/api/get_puzzle?debug_type=${encodeURIComponent(debugPuzzleType)}`;
-        // }
+        // Determine puzzle fetch mode based on selector
+        const selectedValue = puzzleTypeSelect ? puzzleTypeSelect.value : 'auto';
+        let url;
+
+        if (selectedValue === 'random') {
+            url = '/api/get_puzzle?random=true';
+        } else if (selectedValue && selectedValue !== 'auto') {
+            url = `/api/get_puzzle?type=${encodeURIComponent(selectedValue)}`;
+        } else {
+            url = '/api/get_puzzle?mode=sequential';
+        }
         
         // Get a random puzzle from any available type
         fetch(url)
@@ -2227,6 +2285,7 @@ document.addEventListener('DOMContentLoaded', () => {
     
     // Auto-start benchmark when page loads
     loadNewPuzzle();
+
 
     // Function to update position display for the slider
     function updateSliderPositionDisplay(x, y, componentWidth, componentHeight) {

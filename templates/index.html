@@ -53,6 +53,13 @@
             <span>Correct: <span id="correct-count">0</span></span>
             <span>Accuracy: <span id="accuracy">0%</span></span>
         </div>
+        <div class="puzzle-controls" aria-label="Puzzle selection">
+            <label for="puzzle-type-select">Puzzle mode:</label>
+            <select id="puzzle-type-select">
+                <option value="auto" selected>All types (sequential)</option>
+                <option value="random">All types (random)</option>
+            </select>
+        </div>
         <div class="puzzle-difficulty" style="margin-bottom: 15px;">
             <span>Reasoning Depth:</span>
             <div class="difficulty-stars" id="difficulty-stars"></div>
